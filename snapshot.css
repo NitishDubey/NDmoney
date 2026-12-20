@@ -1,0 +1,12 @@
+/* Read-only snapshot: the unlock screen, and hiding everything that changes data. */
+body.locked .stage{display:none}
+body:not(.locked) .unlock{display:none}
+.unlock{min-height:100vh;display:grid;place-items:center;padding:24px}
+.unlock form{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px 24px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.unlock h1{font-size:26px;margin:6px 0 6px}
+.unlock input{width:100%;box-sizing:border-box;margin:18px 0 12px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;font-family:inherit}
+.unlock .btn{width:100%}
+.unlock .muted,.unlock .err{min-height:18px;font-size:13px;margin-top:10px}
+.ro #fab,.ro #upSheet,.ro #sheet,.ro #reload{display:none!important}
+.ro .tx{cursor:default}
+#copyNote{font-size:12px;color:var(--sub);margin-top:2px}
