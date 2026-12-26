@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0e13">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Money">
 <title>Money</title>
 <link rel="stylesheet" href="books.css">
 <link rel="stylesheet" href="app.css">
@@ -19,34 +23,55 @@
   <div id="ulMsg" class="muted"></div>
 </form></div>
 <div class="stage">
-  <div class="phone">
-    <div class="scroll" id="scroll">
-      <div class="top">
-        <div><div class="hello" id="hello">Loading…</div><div class="title">Money</div><div id="copyNote"></div></div>
-        <div style="display:flex;gap:8px">
-          <div class="icon-btn" id="theme" title="Light / dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
-          <div class="icon-btn" id="reload" title="Reload the data"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8"/><path d="M20 4v6h-6"/></svg></div>
-        </div>
+  <div class="app" id="app">
+
+    <!-- desktop: the places and books down the left -->
+    <aside class="side" id="side" aria-label="Places">
+      <div class="brand">Money<div id="copyNote"></div></div>
+      <div id="sideList"></div>
+      <button class="btn side-add edit-only" id="sideAdd" type="button">＋ Add a statement</button>
+    </aside>
+
+    <main class="screens" id="screens">
+      <section class="screen" id="scrRoot">
+        <div class="nav"><span></span><span></span></div>
+        <div class="largetitle">Home</div>
+        <div class="caption">Loading…</div>
+        <div class="skel skel-hero"></div><div class="group skel"></div><div class="group skel tall"></div>
+      </section>
+      <section class="screen right" id="scrBook" aria-hidden="true"></section>
+    </main>
+
+    <!-- phone: the main places along the bottom -->
+    <nav class="tabbar" id="tabbar" aria-label="Main">
+      <button type="button" data-go="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+      <button type="button" data-go="activity"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
+      <button type="button" data-go="reports"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Reports</button>
+      <button type="button" data-go="add" class="edit-only" id="fab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
+    </nav>
+
+    <!-- one bottom sheet for explanations, the bell, "what changed" and "needs a look" -->
+    <div class="sheet" id="xSheet" role="dialog" aria-modal="true" aria-labelledby="xTitle">
+      <div class="in">
+        <div class="grabber"></div>
+        <div class="sheet-head"><div class="sheet-title" id="xTitle"></div><button class="done" type="button" id="xClose">Done</button></div>
+        <div id="xBody"></div>
       </div>
-      <div class="wallet" id="wallet"><div class="wcard skel"></div><div class="wcard skel"></div><div class="wcard skel"></div></div>
-      <div class="tabs2" id="tabs"><b class="skel-pill"></b><b class="skel-pill"></b><b class="skel-pill"></b><b class="skel-pill"></b><b class="skel-pill"></b></div>
-      <div class="periods" id="periods"></div>
-      <div id="view" class="fade"><div class="kpis"><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div><div class="card skel"></div></div><div class="card skel tall"></div></div>
     </div>
 
-    <div class="fab" id="fab" title="Upload a statement"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
-
-    <div class="sheet" id="upSheet">
+    <div class="sheet" id="upSheet" role="dialog" aria-modal="true" aria-labelledby="upTitle">
       <div class="in">
-        <div class="row"><div class="title" style="font-size:22px">Upload a statement</div><span class="pill grey" id="upClose" style="cursor:pointer">Close</span></div>
+        <div class="grabber"></div>
+        <div class="sheet-head"><div class="sheet-title" id="upTitle">Add a statement</div><button class="done" type="button" id="upClose">Close</button></div>
         <div id="upBody"></div>
       </div>
     </div>
 
-    <div class="sheet" id="sheet">
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="in">
-        <div class="row"><div class="title" style="font-size:20px">Change this row</div><span class="pill grey" id="sheetClose" style="cursor:pointer">Close</span></div>
-        <div class="muted" id="sheetRow" style="margin-top:8px"></div>
+        <div class="grabber"></div>
+        <div class="sheet-head"><div class="sheet-title" id="sheetTitle">Change this row</div><button class="done" type="button" id="sheetClose">Close</button></div>
+        <div class="muted" id="sheetRow"></div>
         <label for="sheetBook">Book</label>
         <select id="sheetBook"></select>
         <label for="sheetCat">Category</label>
@@ -55,7 +80,7 @@
         <label for="sheetWhy">Why (optional)</label>
         <input id="sheetWhy" maxlength="200" placeholder="e.g. exam fee">
         <div class="err" id="sheetErr"></div>
-        <div class="btns"><button class="btn ghost" id="sheetUndo">Undo my changes</button><button class="btn" id="sheetSave">Save</button></div>
+        <div class="btns"><button class="btn ghost" type="button" id="sheetUndo">Undo my changes</button><button class="btn" type="button" id="sheetSave">Save</button></div>
       </div>
     </div>
   </div>
