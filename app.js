@@ -22,6 +22,7 @@ const CAT = {
   'Insurance': ['🛡️', '#2dd4bf'], 'Loan Given': ['⏳', '#ffb547'], 'Loan Repayment': ['↩️', '#3ddc97'], 'Property Sale': ['🏡', '#a78bfa'],
   'Self Transfer': ['🔁', '#9aa3b3']};
 const catIcon = c => CAT[c] || (String(c).startsWith('Misc') ? ['🧾', '#9aa3b3'] : ['•', '#9aa3b3']);
+const nice = s => esc(s).replace(/\b\d{4}-\d\d-\d\d\b/g, dshort);   // 2026-11-08 -> 8 Nov 2026
 const wide = () => matchMedia('(min-width: 1024px)').matches;
 
 const S = {sum: null, book: 'total', tab: 'overview', fy: null, month: '', q: '', rows: [], count: 0, editing: null};
@@ -49,7 +50,7 @@ const cardValue = o => (o.valueLabel ? `<small class="vl">${esc(o.valueLabel)}</
 
 function wallet() {
   $('wallet').innerHTML = S.sum.books.map(b => `<div class="wcard ${b.id === S.book ? 'on' : ''} ${b.overview.sub2 ? 'two' : ''}" style="background:${b.grad}" data-book="${b.id}">
-    <div class="k">${esc(b.icon)} ${esc(b.name)}</div><div class="v">${cardValue(b.overview)}</div><div class="s">${esc(b.overview.sub)}</div>${b.overview.sub2 ? `<div class="s s2">${esc(b.overview.sub2)}</div>` : ''}
+    <div class="k">${esc(b.icon)} ${esc(b.name)}</div><div class="v">${cardValue(b.overview)}</div><div class="s">${nice(b.overview.sub)}</div>${b.overview.sub2 ? `<div class="s s2">${esc(b.overview.sub2)}</div>` : ''}
     <span class="chip">${esc(b.overview.chip)}</span></div>`).join('');
   // keep the chosen card in view with the wallet's 16px inset (scrollIntoView ignored it)
   const w = $('wallet'), on = w.querySelector('.wcard.on');
@@ -71,7 +72,7 @@ function lines(groups) {
   groups.forEach(([g, items]) => {
     h += `<div class="grp">${esc(g)}</div>`;
     if (!items.length) h += `<div class="line"><span class="l">Nothing in this period</span><span>—</span></div>`;
-    items.forEach(([n, v]) => { h += `<div class="line"><span class="l">${esc(n)}</span><span class="${typeof v === 'number' && v < 0 ? 'neg' : ''}">${money(v)}</span></div>`; });
+    items.forEach(([n, v]) => { h += `<div class="line"><span class="l">${nice(n)}</span><span class="${typeof v === 'number' && v < 0 ? 'neg' : ''}">${money(v)}</span></div>`; });
   });
   return h;
 }
@@ -101,11 +102,13 @@ function balanceCard(x) {
 function cashCard(x, label) {
   const max = Math.max(...x.flows.map(f => Math.abs(f[1])), 1);
   return `<div class="card"><div class="label">Cash flow · ${label}</div><div style="margin-top:8px">${x.flows.map(([t, val, c]) =>
-    `<div class="flow"><div class="t">${esc(t)}</div><div class="bar"><span style="width:${Math.abs(val) / max * 100}%;background:${c}"></span></div><div class="v ${val < 0 ? 'neg' : 'pos'}">${L(val)}</div></div>`).join('')}
+    `<div class="flow"><div class="t">${esc(t)}</div><div class="bar"><span style="width:${Math.abs(val) / max * 100}%;background:${c}"></span></div><div class="v ${val < 0 ? 'neg' : val > 0 ? 'pos' : ''}">${L(val)}</div></div>`).join('')}
     <div class="line total"><span class="l">Net</span><span class="${x.net < 0 ? 'neg' : 'pos'}">${R(x.net)}</span></div></div></div>`;
 }
 
+let drawing = 0;
 async function render() {
+  const mine = ++drawing;   // a slower, older answer must not overwrite a newer tab
   wallet();
   const v = $('view');
   const b = book(S.book);
@@ -120,7 +123,7 @@ async function render() {
           <div class="legend">${o.split.map(x => `<span><i style="background:${x[2]}"></i>${esc(x[0])} ${L(x[1])}</span>`).join('')}</div>
           <div class="notebox">${esc(o.splitNote || '')}</div></div>`;
         h += `<div class="sec"><h2>Businesses</h2></div><div class="card" style="padding:6px 18px">${S.sum.books.filter(x => !['total', 'personal'].includes(x.id)).map(x =>
-          `<div class="tx" data-book="${x.id}"><div class="dot" style="background:${x.grad}">${esc(x.icon)}</div><div class="m"><div class="n">${esc(x.name)}</div><div class="d">${esc(x.overview.sub)}</div></div>
+          `<div class="tx" data-book="${x.id}"><div class="dot" style="background:${x.grad}">${esc(x.icon)}</div><div class="m"><div class="n">${esc(x.name)}</div><div class="d">${nice(x.overview.sub)}</div></div>
            <div style="text-align:right"><div class="a">${cardValue(x.overview)}</div><span class="pill grey">${esc(x.overview.chip)}</span></div></div>`).join('')}</div>`;
         const nd = S.sum.needsDecision;
         if (nd.length) h += `<div class="sec"><h2>Worth a look</h2><span class="muted">${nd.length} rows</span></div><div class="card decide" style="padding:4px 18px">${nd.map(r =>
@@ -133,10 +136,12 @@ async function render() {
         h += `<div class="trio">${incomeCard(i, periodLabel())}${balanceCard(bsx)}${cashCard(cf, periodLabel())}</div>`;
       }
       const t = await api(`/api/transactions?book=${S.book}&limit=${wide() ? 8 : 5}`);
+      if (mine !== drawing) return;
       S.rows = t.rows;
       h += `<div class="sec"><h2>Recent</h2><a href="#" data-tab="transactions">See all</a></div><div class="card" style="padding:4px 18px">${t.rows.map(txRow).join('') || '<div class="muted" style="padding:12px 0">No rows yet</div>'}</div>`;
     } else if (S.tab === 'transactions') {
       const t = await api(`/api/transactions?book=${S.book}&${periodQS()}&limit=100${S.q ? '&q=' + encodeURIComponent(S.q) : ''}`);
+      if (mine !== drawing) return;
       S.rows = t.rows; S.count = t.count;
       h += `<input class="search" id="q" type="search" placeholder="Search name, category, amount…" value="${esc(S.q)}">`;
       h += `<div class="card" style="padding:4px 18px" id="txList">${t.rows.map(txRow).join('') || '<div class="muted" style="padding:12px 0">Nothing found</div>'}</div>`;
@@ -152,10 +157,12 @@ async function render() {
   } catch (e) {
     h = `<div class="card"><div class="err">Couldn't load this: ${esc(e.message)}</div></div>`;
   }
+  if (mine !== drawing) return;
   v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade');
   v.innerHTML = h;
   tabsEdge();
 }
+const toTop = () => { $('scroll').scrollTop = 0; $('fab').classList.remove('away'); };
 function tabsEdge() {   // fade the edge only while more tabs are hidden that way
   const t = $('tabs');
   t.classList.toggle('more-right', t.scrollLeft + t.clientWidth < t.scrollWidth - 4);
@@ -194,8 +201,8 @@ async function save(clear) {
 document.addEventListener('click', ev => {
   const t = ev.target.closest('[data-book],[data-tab],[data-row]');
   if (!t) return;
-  if (t.dataset.tab) { ev.preventDefault(); S.tab = t.dataset.tab; render().then(() => { const b = $('tabs').querySelector('b.on'); if (b) $('tabs').scrollTo({left: Math.max(0, b.offsetLeft - 16), behavior: 'smooth'}); }); }
-  else if (t.dataset.book) { S.book = t.dataset.book; S.tab = 'overview'; render(); }
+  if (t.dataset.tab) { ev.preventDefault(); S.tab = t.dataset.tab; toTop(); render().then(() => { const b = $('tabs').querySelector('b.on'); if (b) $('tabs').scrollTo({left: Math.max(0, b.offsetLeft - 16), behavior: 'smooth'}); }); }
+  else if (t.dataset.book) { S.book = t.dataset.book; S.tab = 'overview'; toTop(); render(); }
   else if (t.dataset.row) openSheet(t.dataset.row);
 });
 document.addEventListener('change', ev => {
@@ -205,8 +212,9 @@ document.addEventListener('change', ev => {
 let qTimer;
 document.addEventListener('input', ev => {
   if (ev.target.id !== 'q') return;
+  S.q = ev.target.value;   // kept at once, so letters typed while it loads aren't lost
   clearTimeout(qTimer);
-  qTimer = setTimeout(async () => { S.q = ev.target.value; await render(); const q = $('q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 300);
+  qTimer = setTimeout(async () => { await render(); const q = $('q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 300);
 });
 document.addEventListener('click', async ev => {
   if (ev.target.id !== 'more') return;
@@ -215,6 +223,18 @@ document.addEventListener('click', async ev => {
   $('txList').insertAdjacentHTML('beforeend', t.rows.map(txRow).join(''));
   const left = t.count - S.rows.length;
   if (left > 0) ev.target.textContent = `Show more (${left} left)`; else ev.target.remove();
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  if ($('upSheet').classList.contains('on')) upClose(); else $('sheet').classList.remove('on');
+});
+// phone: the + button steps aside while scrolling down, so it doesn't sit on the amounts
+let lastTop = 0;
+$('scroll').addEventListener('scroll', () => {
+  const y = $('scroll').scrollTop;
+  if (Math.abs(y - lastTop) < 8) return;
+  $('fab').classList.toggle('away', !wide() && y > lastTop && y > 40);
+  lastTop = y;
 });
 $('sheetClose').onclick = () => $('sheet').classList.remove('on');
 $('sheet').onclick = ev => { if (ev.target.id === 'sheet') $('sheet').classList.remove('on'); };
